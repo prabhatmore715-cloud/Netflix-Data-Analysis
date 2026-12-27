@@ -139,11 +139,12 @@ ORDER BY
     type ASC,
     release_year DESC,
     title ASC;
-	```
+```
 **Objective:** Retrieve all catalog titles featuring Andrea Libman across movies and TV shows.
 
--- 8. Find the total Movies and TV Shows of Actresses in "United States" and "United Kingdom".	
+# 8. Find the total Movies and TV Shows of Actresses in "United States" and "United Kingdom".
 
+```sql
 WITH cast_us_uk AS (
     SELECT
         TRIM(UNNEST(STRING_TO_ARRAY("casts", ','))) AS actress,
@@ -180,9 +181,12 @@ WHERE actress IN (
     'Kathryn Hahn'
 )
 ORDER BY total_titles DESC, us_titles DESC, uk_titles DESC;
+```
+**Objective:** Identify cross-market format counts for a curated list of actresses with credits in both the US and UK.
 
--- 9. List all movies that are Documentaries.
+# 9. List all movies that are Documentaries.
 
+```sql
 SELECT
     title,
     release_year,
@@ -192,18 +196,24 @@ FROM netflix
 WHERE type = 'Movie'
   AND listed_in ILIKE '%Documentaries%'
 ORDER BY release_year DESC;
+```
+**Objective:** Extract documentary films ordered from most recent to oldest release year.
 
--- 10. Count the number of content items in each Genre.
+# 10. Count the number of content items in each Genre.
 
+```sql
 SELECT
     TRIM(UNNEST(STRING_TO_ARRAY(listed_in, ','))) AS genre,
     COUNT(show_id) AS total_content
 FROM netflix
 GROUP BY 1
 ORDER BY total_content DESC;
+```
+**Objective:** Explode multi-genre strings to rank overall content volume by genre.
 
--- 11. Find the Movies and TV Shows directed by "Cathy Garcia-Molina".
+# 11. Find the Movies and TV Shows directed by "Cathy Garcia-Molina".
 
+```sql
 SELECT
     type,
     title,
@@ -218,11 +228,13 @@ ORDER BY
     type ASC,
     release_year DESC,
     title ASC;
+```
+**Objective:** Audit all movies and TV shows credited to director Cathy Garcia-Molina.
 
 	
--- 12. Find the content released in last 5 years.
+# 12. Find the content released in last 5 years.
 
-
+```sql
 SELECT
     type,
     title,
@@ -236,9 +248,12 @@ WHERE date_added IS NOT NULL
       WHERE date_added IS NOT NULL
   )
 ORDER BY TRIM(date_added)::DATE DESC;
+```
+**Objective:** Retrieve recent catalog additions within a 5-year window anchored to the dataset's maximum date_added.
 
--- 13. Find the Most Common Rating for Movies and TV Shows.
+# 13. Find the Most Common Rating for Movies and TV Shows.
 
+```sql
 WITH rating_counts AS (
     SELECT
         type,
@@ -252,9 +267,12 @@ WITH rating_counts AS (
 SELECT type, rating, total_count
 FROM rating_counts
 WHERE rnk = 1;
+```
+**Objective:** Use window ranking to determine the dominant maturity rating for movies and TV shows separately.
 
--- 14. Find TV shows of "Grey Griffin".
+# 14. Find TV shows of "Grey Griffin".
 
+```sql
 SELECT
     title,
     release_year,
@@ -266,6 +284,8 @@ FROM netflix
 WHERE type = 'TV Show'
   AND "casts" ILIKE '%Grey Griffin%'
 ORDER BY release_year DESC, title ASC;
+```
+**Objective:** List TV series credits featuring Grey Griffin sorted by release year and title.
 
 -- 15. Find TV Shows with Highest Seasons.
 
