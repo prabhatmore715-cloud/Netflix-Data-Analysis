@@ -14,5 +14,345 @@ This project delivers an end-to-end SQL exploration of Netflix's Movies and TV S
 
 - Explore talent footprints, genre concentrations, and multi-value metadata normalization for reliable reporting.
 
+# Schema
 
+```sql
+DROP TABLE IF EXISTS netflix;
+CREATE TABLE netflix
+(
+    show_id      VARCHAR(5),
+    type         VARCHAR(10),
+    title        VARCHAR(250),
+    director     VARCHAR(550),
+    casts        VARCHAR(1050),
+    country      VARCHAR(550),
+    date_added   VARCHAR(55),
+    release_year INT,
+    rating       VARCHAR(15),
+    duration     VARCHAR(15),
+    listed_in    VARCHAR(250),
+    description  VARCHAR(550)
+);
+```
+
+# Business Problems and Solutions
+
+# 1. Find the Top 5 Countries with the Most Content on Netflix.
+
+```sql
+SELECT * 
+FROM
+(
+    SELECT 
+        UNNEST(STRING_TO_ARRAY(country, ',')) AS country,
+        COUNT(*) AS total_content
+    FROM netflix
+    GROUP BY 1
+) AS t1
+WHERE country IS NOT NULL
+ORDER BY total_content DESC
+LIMIT 5;
+```
+**Objective:** Normalize comma-separated country values and rank the top 5 markets by total catalog volume.
+
+-- 2. Identify the Longest Movie.
+
+SELECT 
+    *
+FROM netflix
+WHERE type = 'Movie'
+ORDER BY SPLIT_PART(duration, ' ', 1)::INT DESC;
+
+-- 3. List All TV Shows with More Than 5 Seasons.
+SELECT *
+FROM netflix
+WHERE type = 'TV Show'
+  AND SPLIT_PART(duration, ' ', 1)::INT > 5;
+
+-- 4. Find each year and the average numbers of content release in United States on netflix.
+
+SELECT 
+    country,
+    release_year,
+    COUNT(show_id) AS total_release,
+    ROUND(
+        COUNT(show_id)::numeric /
+        (SELECT COUNT(show_id) FROM netflix WHERE country = 'United States')::numeric * 100, 2
+    ) AS avg_release
+FROM netflix
+WHERE country = 'United States'
+GROUP BY country, release_year
+ORDER BY avg_release DESC;
+
+-- 5. Identify Titles Tagged as Both Horror and Thriller
+
+SELECT
+    type,
+    title,
+    release_year,
+    listed_in
+FROM netflix
+WHERE listed_in ILIKE '%Horror%'
+  AND listed_in ILIKE '%Thriller%'
+ORDER BY type, release_year DESC;
+
+-- 6. Calculate Average Lag Time Between Original Release Year and Date Added.
+
+SELECT
+    type,
+    ROUND(
+        AVG(EXTRACT(YEAR FROM TRIM(date_added)::DATE)::INT - release_year),
+        2
+    ) AS avg_lag_years
+FROM netflix
+WHERE date_added IS NOT NULL
+GROUP BY type;
+
+-- 7. Find the Movies and TV Shows of "Andrea Libman".
+
+SELECT
+    type,
+    title,
+    release_year,
+    listed_in,
+    "casts"
+FROM netflix
+WHERE "casts" ILIKE '%Andrea Libman%'
+ORDER BY
+    type ASC,
+    release_year DESC,
+    title ASC;
+
+-- 8. Find the total Movies and TV Shows of Actresses in "United States" and "United Kingdom".	
+
+WITH cast_us_uk AS (
+    SELECT
+        TRIM(UNNEST(STRING_TO_ARRAY("casts", ','))) AS actress,
+        COUNT(DISTINCT show_id) AS total_titles,
+        COUNT(DISTINCT CASE WHEN country ILIKE '%United States%' THEN show_id END) AS us_titles,
+        COUNT(DISTINCT CASE WHEN country ILIKE '%United Kingdom%' THEN show_id END) AS uk_titles,
+        COUNT(DISTINCT CASE WHEN type = 'Movie' THEN show_id END) AS movies,
+        COUNT(DISTINCT CASE WHEN type = 'TV Show' THEN show_id END) AS tv_shows
+    FROM netflix
+    WHERE "casts" IS NOT NULL
+      AND country IS NOT NULL
+    GROUP BY 1
+    HAVING COUNT(DISTINCT CASE WHEN country ILIKE '%United States%' THEN show_id END) > 0
+       AND COUNT(DISTINCT CASE WHEN country ILIKE '%United Kingdom%' THEN show_id END) > 0
+)
+SELECT
+    actress,
+    total_titles,
+    us_titles,
+    uk_titles,
+    movies,
+    tv_shows
+FROM cast_us_uk
+WHERE actress IN (
+    'Tara Strong',
+    'Priyanka Chopra',
+    'Kristen Stewart',
+    'Andrea Libman',
+    'Radhika Apte',
+    'Helen Mirren',
+    'Maya Rudolph',
+    'Laura Linney',
+    'Joan Cusack',
+    'Kathryn Hahn'
+)
+ORDER BY total_titles DESC, us_titles DESC, uk_titles DESC;
+
+-- 9. List all movies that are Documentaries.
+
+SELECT
+    title,
+    release_year,
+    duration,
+    country
+FROM netflix
+WHERE type = 'Movie'
+  AND listed_in ILIKE '%Documentaries%'
+ORDER BY release_year DESC;
+
+-- 10. Count the number of content items in each Genre.
+
+SELECT
+    TRIM(UNNEST(STRING_TO_ARRAY(listed_in, ','))) AS genre,
+    COUNT(show_id) AS total_content
+FROM netflix
+GROUP BY 1
+ORDER BY total_content DESC;
+
+-- 11. Find the Movies and TV Shows directed by "Cathy Garcia-Molina".
+
+SELECT
+    type,
+    title,
+    release_year,
+    country,
+    rating,
+    duration,
+    listed_in
+FROM netflix
+WHERE director ILIKE '%Cathy Garcia-Molina%'
+ORDER BY
+    type ASC,
+    release_year DESC,
+    title ASC;
+
+	
+-- 12. Find the content released in last 5 years.
+
+
+SELECT
+    type,
+    title,
+    date_added,
+    release_year
+FROM netflix
+WHERE date_added IS NOT NULL
+  AND TRIM(date_added)::DATE >= (
+      SELECT MAX(TRIM(date_added)::DATE) - INTERVAL '5 years'
+      FROM netflix
+      WHERE date_added IS NOT NULL
+  )
+ORDER BY TRIM(date_added)::DATE DESC;
+
+-- 13. Find the Most Common Rating for Movies and TV Shows.
+
+WITH rating_counts AS (
+    SELECT
+        type,
+        rating,
+        COUNT(*) AS total_count,
+        RANK() OVER (PARTITION BY type ORDER BY COUNT(*) DESC) AS rnk
+    FROM netflix
+    WHERE rating IS NOT NULL
+    GROUP BY type, rating
+)
+SELECT type, rating, total_count
+FROM rating_counts
+WHERE rnk = 1;
+
+-- 14. Find TV shows of "Grey Griffin".
+
+SELECT
+    title,
+    release_year,
+    country,
+    rating,
+    duration,
+    listed_in
+FROM netflix
+WHERE type = 'TV Show'
+  AND "casts" ILIKE '%Grey Griffin%'
+ORDER BY release_year DESC, title ASC;
+
+-- 15. Find TV Shows with Highest Seasons.
+
+SELECT
+    title,
+    release_year,
+    country,
+    duration,
+    SPLIT_PART(duration, ' ', 1)::INT AS season_count
+FROM netflix
+WHERE type = 'TV Show'
+  AND duration IS NOT NULL
+ORDER BY season_count DESC, title ASC;
+
+-- 16. Find the TV Shows which has only one season.
+
+SELECT
+    show_id,
+    title,
+    director,
+    "casts",
+    country,
+    release_year,
+    rating,
+    duration,
+    listed_in
+FROM netflix
+WHERE type = 'TV Show'
+  AND duration = '1 Season'
+ORDER BY release_year DESC, title ASC;
+
+-- 17. Find all TV Shows in the "Sci-Fi" genre.
+
+SELECT
+    show_id,
+    title,
+    release_year,
+    country,
+    rating,
+    duration,
+    listed_in
+FROM netflix
+WHERE type = 'TV Show'
+  AND listed_in ILIKE '%Sci-Fi%'
+ORDER BY release_year DESC, title ASC;
+
+-- 18. Find the genre which has highest TV Shows.
+
+SELECT
+    TRIM(UNNEST(STRING_TO_ARRAY(listed_in, ','))) AS genre,
+    COUNT(DISTINCT show_id) AS tv_show_count
+FROM netflix
+WHERE type = 'TV Show'
+  AND listed_in IS NOT NULL
+GROUP BY 1
+ORDER BY tv_show_count DESC, genre ASC;
+
+-- 19. Find the total Movies and TV Shows in "Horror" and "Thriller" genre. 
+
+SELECT 'Horror Movies' AS category, COUNT(DISTINCT show_id) AS total_titles
+FROM netflix
+WHERE type = 'Movie' AND listed_in ILIKE '%Horror%'
+
+UNION ALL
+
+SELECT 'Horror TV Shows' AS category, COUNT(DISTINCT show_id) AS total_titles
+FROM netflix
+WHERE type = 'TV Show' AND listed_in ILIKE '%Horror%'
+
+UNION ALL
+
+SELECT 'Thriller Movies' AS category, COUNT(DISTINCT show_id) AS total_titles
+FROM netflix
+WHERE type = 'Movie' AND listed_in ILIKE '%Thriller%'
+
+UNION ALL
+
+SELECT 'Thriller TV Shows' AS category, COUNT(DISTINCT show_id) AS total_titles
+FROM netflix
+WHERE type = 'TV Show' AND listed_in ILIKE '%Thriller%'
+
+ORDER BY total_titles DESC;
+
+-- 20. Find the total Movies and TV Shows from "Australia" and "Germany".
+
+SELECT 'Australia - Movies' AS category, COUNT(DISTINCT show_id) AS total_titles
+FROM netflix
+WHERE type = 'Movie' AND country ILIKE '%Australia%'
+
+UNION ALL
+
+SELECT 'Australia - TV Shows' AS category, COUNT(DISTINCT show_id) AS total_titles
+FROM netflix
+WHERE type = 'TV Show' AND country ILIKE '%Australia%'
+
+UNION ALL
+
+SELECT 'Germany - Movies' AS category, COUNT(DISTINCT show_id) AS total_titles
+FROM netflix
+WHERE type = 'Movie' AND country ILIKE '%Germany%'
+
+UNION ALL
+
+SELECT 'Germany - TV Shows' AS category, COUNT(DISTINCT show_id) AS total_titles
+FROM netflix
+WHERE type = 'TV Show' AND country ILIKE '%Germany%'
+
+ORDER BY total_titles DESC;
 
