@@ -55,22 +55,30 @@ LIMIT 5;
 ```
 **Objective:** Normalize comma-separated country values and rank the top 5 markets by total catalog volume.
 
--- 2. Identify the Longest Movie.
+# 2. Identify the Longest Movie.
 
+```sql
 SELECT 
     *
 FROM netflix
 WHERE type = 'Movie'
 ORDER BY SPLIT_PART(duration, ' ', 1)::INT DESC;
+```
+**Objective:** Parse numeric runtime minutes from duration to identify the longest movies in the catalog.
 
--- 3. List All TV Shows with More Than 5 Seasons.
+# 3. List All TV Shows with More Than 5 Seasons.
+
+```sql
 SELECT *
 FROM netflix
 WHERE type = 'TV Show'
-  AND SPLIT_PART(duration, ' ', 1)::INT > 5;
+  AND SPLIT_PART(duration, ' ', 1)::INT > 5
+  ```
+**Objective:** Filter multi-season TV shows exceeding 5 seasons to isolate long-running franchises.
 
--- 4. Find each year and the average numbers of content release in United States on netflix.
+# 4. Find each year and the average numbers of content release in United States on netflix.
 
+```sql
 SELECT 
     country,
     release_year,
@@ -83,9 +91,12 @@ FROM netflix
 WHERE country = 'United States'
 GROUP BY country, release_year
 ORDER BY avg_release DESC;
+```
+**Objective:** Quantify each release year's percentage contribution to US-labeled Netflix titles.
 
--- 5. Identify Titles Tagged as Both Horror and Thriller
+# 5. Identify Titles Tagged as Both Horror and Thriller
 
+```sql
 SELECT
     type,
     title,
@@ -95,9 +106,12 @@ FROM netflix
 WHERE listed_in ILIKE '%Horror%'
   AND listed_in ILIKE '%Thriller%'
 ORDER BY type, release_year DESC;
+```
+**Objective:** Surface crossover titles that combine both Horror and Thriller genre tags.
 
--- 6. Calculate Average Lag Time Between Original Release Year and Date Added.
+# 6. Calculate Average Lag Time Between Original Release Year and Date Added.
 
+```sql
 SELECT
     type,
     ROUND(
@@ -107,9 +121,12 @@ SELECT
 FROM netflix
 WHERE date_added IS NOT NULL
 GROUP BY type;
+```
+**Objective:** Measure catalog freshness by calculating the average gap between release_year and ingestion year per format.
 
--- 7. Find the Movies and TV Shows of "Andrea Libman".
+# 7. Find the Movies and TV Shows of "Andrea Libman".
 
+```sql
 SELECT
     type,
     title,
@@ -122,6 +139,8 @@ ORDER BY
     type ASC,
     release_year DESC,
     title ASC;
+	```
+**Objective:** Retrieve all catalog titles featuring Andrea Libman across movies and TV shows.
 
 -- 8. Find the total Movies and TV Shows of Actresses in "United States" and "United Kingdom".	
 
