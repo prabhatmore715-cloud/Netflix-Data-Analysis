@@ -287,8 +287,9 @@ ORDER BY release_year DESC, title ASC;
 ```
 **Objective:** List TV series credits featuring Grey Griffin sorted by release year and title.
 
--- 15. Find TV Shows with Highest Seasons.
+# 15. Find TV Shows with Highest Seasons.
 
+```sql
 SELECT
     title,
     release_year,
@@ -299,9 +300,12 @@ FROM netflix
 WHERE type = 'TV Show'
   AND duration IS NOT NULL
 ORDER BY season_count DESC, title ASC;
+```
+**Objective:** Rank TV shows numerically by season count to highlight the deepest episodic libraries.
 
--- 16. Find the TV Shows which has only one season.
+# 16. Find the TV Shows which have only one season.
 
+```sql
 SELECT
     show_id,
     title,
@@ -316,9 +320,12 @@ FROM netflix
 WHERE type = 'TV Show'
   AND duration = '1 Season'
 ORDER BY release_year DESC, title ASC;
+```
+**Objective:** Isolate single-season TV shows (such as limited series) for retention and completion analysis.
 
--- 17. Find all TV Shows in the "Sci-Fi" genre.
+# 17. Find all TV Shows in the "Sci-Fi" genre.
 
+```sql
 SELECT
     show_id,
     title,
@@ -331,9 +338,12 @@ FROM netflix
 WHERE type = 'TV Show'
   AND listed_in ILIKE '%Sci-Fi%'
 ORDER BY release_year DESC, title ASC;
+```
+**Objective:** Filter TV shows tagged with Sci-Fi to inspect speculative/genre programming supply.
 
--- 18. Find the genre which has highest TV Shows.
+# 18. Find the genre which has highest TV Shows.
 
+```sql
 SELECT
     TRIM(UNNEST(STRING_TO_ARRAY(listed_in, ','))) AS genre,
     COUNT(DISTINCT show_id) AS tv_show_count
@@ -342,9 +352,12 @@ WHERE type = 'TV Show'
   AND listed_in IS NOT NULL
 GROUP BY 1
 ORDER BY tv_show_count DESC, genre ASC;
+```
+**Objective:** Rank genres strictly within TV shows using distinct title counts to prevent duplicate inflation.
 
--- 19. Find the total Movies and TV Shows in "Horror" and "Thriller" genre. 
+# 19. Find the total Movies and TV Shows in "Horror" and "Thriller" genre.
 
+```sql
 SELECT 'Horror Movies' AS category, COUNT(DISTINCT show_id) AS total_titles
 FROM netflix
 WHERE type = 'Movie' AND listed_in ILIKE '%Horror%'
@@ -368,9 +381,12 @@ FROM netflix
 WHERE type = 'TV Show' AND listed_in ILIKE '%Thriller%'
 
 ORDER BY total_titles DESC;
+```
+**Objective:** Break out Horror and Thriller counts into separate movie and TV show rows for direct comparison.
 
--- 20. Find the total Movies and TV Shows from "Australia" and "Germany".
+# 20. Find the total Movies and TV Shows from "Australia" and "Germany".
 
+```sql
 SELECT 'Australia - Movies' AS category, COUNT(DISTINCT show_id) AS total_titles
 FROM netflix
 WHERE type = 'Movie' AND country ILIKE '%Australia%'
@@ -394,4 +410,33 @@ FROM netflix
 WHERE type = 'TV Show' AND country ILIKE '%Germany%'
 
 ORDER BY total_titles DESC;
+```
+**Objective:** Compare movie versus TV show output for Australia and Germany, capturing international co-productions.
+
+# Findings and Conclusion
+
+**Content Distribution:** The catalog spans movies and TV shows with distinct durations, season depths, and maturity ratings across formats.
+
+**Catalog Freshness:** Release-to-ingestion lag and 5-year relative windows show how recent additions compare against older catalog titles.
+
+**Geographical Insights:** Top producing countries, US yearly release shares, and Australia/Germany format splits highlight regional supply and co-production patterns.
+
+**Talent & Genre Segmentation:** Targeted director, cast, cross-market actress, and Horror/Thriller/Sci-Fi breakdowns reveal where catalog depth is concentrated.
+
+This analysis turns Netflix's raw catalog schema into a structured set of SQL benchmarks for content audits, regional comparisons, and portfolio documentation.
+
+# Project Wrap-up
+
+This project reflects how practical PostgreSQL querying—unnesting multi-value fields, casting durations, anchoring relative date windows, and applying window functions
+—can turn a raw catalog table into clear, repeatable answers. It is built as a solid foundation for GitHub documentation and can easily grow into an interactive Power BI OR Tableau dashboard or a broader multi-region SQL study.
+
+
+
+
+
+
+
+
+
+
 
